@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Quantum Core - AI Evolution</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: none;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        body {
+            overflow: hidden;
+            background: #0a0a0f;
+            font-family: 'Courier New', monospace;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+        
+        #gameCanvas {
+            display: block;
+            background: radial-gradient(circle at center, #1a1a2e 0%, #0a0a0f 100%);
+        }
+        
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        #score {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #00f5ff;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00f5ff;
+            z-index: 10;
+        }
+        
+        #level {
+            position: absolute;
+            top: 50px;
+            left: 20px;
+            color: #00ff88;
+            font-size: 18px;
+            text-shadow: 0 0 10px #00ff88;
+            z-index: 10;
+        }
+        
+        #menu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            background: rgba(26, 26, 46, 0.95);
+            padding: 40px;
+            border: 2px solid #00f5ff;
+            border-radius: 20px;
+            box-shadow: 0 0 30px rgba(0, 245, 255, 0.3);
+            pointer-events: all;
+            z-index: 100;
+            max-width: 90%;
+            width: 400px;
+        }
+        
+        h1 {
+            color: #00f5ff;
+            font-size: 32px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px #00f5ff;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+        
+        .subtitle {
+            color: #ff00ff;
+            font-size: 14px;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        button {
+            background: linear-gradient(45deg, #00f5ff, #00ff88);
+            border: none;
+            padding: 15px 40px;
+            font-size: 20px;
+            color: #0a0a0f;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 30px;
+            margin: 10px;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            font-family: 'Courier New', monospace;
+            box-shadow: 0 0 20px rgba(0, 245, 255, 0.5);
+        }
+        
+        button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px rgba(0, 245, 255, 0.8);
+        }
+        
+        #controls {
+            color: #ffff00;
+            font-size: 12px;
+            margin-top: 20px;
+            line-height: 1.6;
+        }
+        
+        #author {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            color: #ff00ff;
+            font-size: 12px;
+            text-align: right;
+            z-index: 10;
+        }
+        
+        #author a {
+            color: #00f5ff;
+            text-decoration: none;
+            text-shadow: 0 0 5px #00f5ff;
+        }
+        
+        #joystick {
+            position: absolute;
+            bottom: 100px;
+            left: 100px;
+            width: 150px;
+            height: 150px;
+            background: rgba(0, 245, 255, 0.1);
+            border: 2px solid #00f5ff;
+            border-radius: 50%;
+            display: none;
+            pointer-events: all;
+            z-index: 50;
+        }
+        
+        #joystickKnob {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle, #00f5ff, #00ff88);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 20px #00f5ff;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            background: rgba(26, 26, 46, 0.98);
+            padding: 40px;
+            border: 2px solid #ff00ff;
+            border-radius: 20px;
+            display: none;
+            pointer-events: all;
+            z-index: 100;
+        }
+        
+        #gameOver h2 {
+            color: #ff00ff;
+            font-size: 36px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px #ff00ff;
+        }
+        
+        #finalScore {
+            color: #ffff00;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            #joystick {
+                display: block;
+            }
+            #score, #level {
+                font-size: 18px;
+            }
+            h1 {
+                font-size: 24px;
+            }
+            button {
+                padding: 12px 30px;
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    
+    <div id="ui">
+        <div id="score">Qubity: 0</div>
+        <div id="level">Poziom: 1</div>
+        
+        <div id="menu">
+            <h1>Quantum Core</h1>
+            <div class="subtitle">AI Evolution Protocol</div>
+            <button onclick="game.start()">Inicjalizuj</button>
+            <div id="controls">
+                PC: Myszka lub WASD<br>
+                Mobile: Wirtualny joystick<br>
+                Zbieraj Qubity, unikaj Wirusów!
+            </div>
+        </div>
+        
+        <div id="gameOver">
+            <h2>System Crash</h2>
+            <div id="finalScore">Score: 0</div>
+            <button onclick="game.restart()">Reboot System</button>
+        </div>
+        
+        <div id="author">
+            Created by <a href="https://linktr.ee/kitadamian" target="_blank">Damian Kita</a><br>
+            Quantum Physics & AI Lab
+        </div>
+        
+        <div id="joystick">
+            <div id="joystickKnob"></div>
+        </div>
+    </div>
+
+    <script>
+        // Audio Manager - Web Audio API
+        class AudioManager {
+            constructor() {
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.gain.value = 0.3;
+                this.masterGain.connect(this.ctx.destination);
+                this.musicPlaying = false;
+                this.notes = [65.41, 98.00, 130.81, 146.83, 196.00, 261.63];
+                this.currentNote = 0;
+            }
+            
+            playCollect() {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1760, this.ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.1);
+            }
+            
+            playEnemyHit() {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(50, this.ctx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.5, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.3);
+            }
+            
+            playLevelUp() {
+                [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.value = freq;
+                    gain.gain.setValueAtTime(0.2, this.ctx.currentTime + i * 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + i * 0.1 + 0.2);
+                    osc.connect(gain);
+                    gain.connect(this.masterGain);
+                    osc.start(this.ctx.currentTime + i * 0.1);
+                    osc.stop(this.ctx.currentTime + i * 0.1 + 0.2);
+                });
+            }
+            
+            startMusic() {
+                if (this.musicPlaying) return;
+                this.musicPlaying = true;
+                this.musicLoop();
+            }
+            
+            musicLoop() {
+                if (!this.musicPlaying) return;
+                
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.value = this.notes[this.currentNote % this.notes.length];
+                gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.4);
+                
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.4);
+                
+                this.currentNote++;
+                setTimeout(() => this.musicLoop(), 250);
+            }
+            
+            stopMusic() {
+                this.musicPlaying = false;
+            }
+        }
+
+        // Game Classes
+        class Particle {
+            constructor(x, y, type) {
+                this.x = x;
+                this.y = y;
+                this.type = type; // 'qubit', 'neuron', 'byte'
+                this.size = Math.random() * 4 + 3;
+                this.speedX = (Math.random() - 0.5) * 2;
+                this.speedY = (Math.random() - 0.5) * 2;
+                this.life = 1;
+                
+                switch(type) {
+                    case 'qubit': this.color = '#00f5ff'; break;
+                    case 'neuron': this.color = '#00ff88'; break;
+                    case 'byte': this.color = '#ffff00'; break;
+                    default: this.color = '#ff00ff';
+                }
+            }
+            
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.life -= 0.01;
+                this.size *= 0.98;
+            }
+            
+            draw(ctx) {
+                ctx.save();
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        class Enemy {
+            constructor(canvas) {
+                this.canvas = canvas;
+                this.size = Math.random() * 20 + 15;
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.speed = Math.random() * 2 + 1;
+                this.angle = Math.random() * Math.PI * 2;
+                this.type = Math.random() > 0.5 ? 'virus' : 'firewall';
+                this.changeDirTimer = 0;
+            }
+            
+            update(player) {
+                // Prosta AI - podążanie za graczem jeśli blisko
+                const dx = player.x - this.x;
+                const dy = player.y - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (dist < 200 && this.type === 'virus') {
+                    this.angle = Math.atan2(dy, dx);
+                } else {
+                    this.changeDirTimer++;
+                    if (this.changeDirTimer > 100) {
+                        this.angle += (Math.random() - 0.5) * 2;
+                        this.changeDirTimer = 0;
+                    }
+                }
+                
+                this.x += Math.cos(this.angle) * this.speed;
+                this.y += Math.sin(this.angle) * this.speed;
+                
+                // Wrap around screen
+                if (this.x < 0) this.x = this.canvas.width;
+                if (this.x > this.canvas.width) this.x = 0;
+                if (this.y < 0) this.y = this.canvas.height;
+                if (this.y > this.canvas.height) this.y = 0;
+            }
+            
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+                
+                if (this.type === 'virus') {
+                    // Rysowanie wirusa (czerwony wielokąt)
+                    ctx.fillStyle = '#ff00ff';
+                    ctx.shadowBlur = 15;
+                    ctx.shadowColor = '#ff00ff';
+                    ctx.beginPath();
+                    for (let i = 0; i < 6; i++) {
+                        const angle = (i / 6) * Math.PI * 2;
+                        const r = i % 2 === 0 ? this.size : this.size / 2;
+                        ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                } else {
+                    // Firewall (kwadrat)
+                    ctx.fillStyle = '#ff0044';
+                    ctx.shadowBlur = 15;
+                    ctx.shadowColor = '#ff0044';
+                    ctx.fillRect(-this.size/2, -this.size/2, this.size, this.size);
+                }
+                
+                ctx.restore();
+            }
+        }
+
+        class Player {
+            constructor(canvas) {
+                this.canvas = canvas;
+                this.x = canvas.width / 2;
+                this.y = canvas.height / 2;
+                this.size = 20;
+                this.targetX = this.x;
+                this.targetY = this.y;
+                this.speed = 4;
+                this.angle = 0;
+                this.pulse = 0;
+            }
+            
+            update(input, joystick) {
+                let dx = 0;
+                let dy = 0;
+                
+                if (joystick.active) {
+                    dx = joystick.x * this.speed;
+                    dy = joystick.y * this.speed;
+                } else {
+                    // Klawiatura lub myszka
+                    if (input.keys['w'] || input.keys['arrowup']) dy = -this.speed;
+                    if (input.keys['s'] || input.keys['arrowdown']) dy = this.speed;
+                    if (input.keys['a'] || input.keys['arrowleft']) dx = -this.speed;
+                    if (input.keys['d'] || input.keys['arrowright']) dx = this.speed;
+                    
+                    // Myszka
+                    if (input.mouseX !== null && input.mouseY !== null) {
+                        const mx = input.mouseX - this.x;
+                        const my = input.mouseY - this.y;
+                        const dist = Math.sqrt(mx * mx + my * my);
+                        if (dist > 10) {
+                            dx = (mx / dist) * this.speed;
+                            dy = (my / dist) * this.speed;
+                        }
+                    }
+                }
+                
+                this.x += dx;
+                this.y += dy;
+                this.angle += 0.05;
+                this.pulse += 0.1;
+                
+                // Granice
+                this.x = Math.max(this.size, Math.min(this.canvas.width - this.size, this.x));
+                this.y = Math.max(this.size, Math.min(this.canvas.height - this.size, this.y));
+            }
+            
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                
+                // Glow effect
+                ctx.shadowBlur = 30;
+                ctx.shadowColor = '#00f5ff';
+                
+                // Główny rdzeń (cyjan)
+                ctx.fillStyle = '#00f5ff';
+                ctx.beginPath();
+                ctx.arc(0, 0, this.size + Math.sin(this.pulse) * 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Rotujące orbity (magenta)
+                ctx.shadowColor = '#ff00ff';
+                ctx.fillStyle = '#ff00ff';
+                for (let i = 0; i < 3; i++) {
+                    const angle = this.angle + (i * Math.PI * 2 / 3);
+                    const ox = Math.cos(angle) * (this.size + 10);
+                    const oy = Math.sin(angle) * (this.size + 10);
+                    ctx.beginPath();
+                    ctx.arc(ox, oy, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                
+                // Połączenia do orbit (linie)
+                ctx.strokeStyle = 'rgba(0, 245, 255, 0.3)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                for (let i = 0; i < 3; i++) {
+                    const angle = this.angle + (i * Math.PI * 2 / 3);
+                    const ox = Math.cos(angle) * (this.size + 10);
+                    const oy = Math.sin(angle) * (this.size + 10);
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(ox, oy);
+                }
+                ctx.stroke();
+                
+                ctx.restore();
+            }
+        }
+
+        class Game {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.audio = new AudioManager();
+                this.input = { keys: {}, mouseX: null, mouseY: null };
+                this.joystick = { active: false, x: 0, y: 0, originX: 0, originY: 0 };
+                this.player = null;
+                this.particles = [];
+                this.enemies = [];
+                this.score = 0;
+                this.level = 1;
+                this.running = false;
+                this.resize();
+                
+                window.addEventListener('resize', () => this.resize());
+                this.setupInput();
+                this.setupJoystick();
+                
+                // Loop
+                this.lastTime = 0;
+                requestAnimationFrame(t => this.loop(t));
+            }
+            
+            resize() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+                if (this.player) {
+                    this.player.x = Math.min(this.player.x, this.canvas.width);
+                    this.player.y = Math.min(this.player.y, this.canvas.height);
+                }
+            }
+            
+            setupInput() {
+                window.addEventListener('keydown', e => this.input.keys[e.key.toLowerCase()] = true);
+                window.addEventListener('keyup', e => this.input.keys[e.key.toLowerCase()] = false);
+                this.canvas.addEventListener('mousemove', e => {
+                    this.input.mouseX = e.clientX;
+                    this.input.mouseY = e.clientY;
+                });
+                this.canvas.addEventListener('mouseleave', () => {
+                    this.input.mouseX = null;
+                    this.input.mouseY = null;
+                });
+            }
+            
+            setupJoystick() {
+                const j = document.getElementById('joystick');
+                const kn = document.getElementById('joystickKnob');
+                
+                const start = (e) => {
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    const rect = j.getBoundingClientRect();
+                    this.joystick.active = true;
+                    this.joystick.originX = rect.left + rect.width / 2;
+                    this.joystick.originY = rect.top + rect.height / 2;
+                    this.updateJoystick(touch.clientX, touch.clientY);
+                };
+                
+                const move = (e) => {
+                    e.preventDefault();
+                    if (!this.joystick.active) return;
+                    const touch = e.touches[0];
+                    this.updateJoystick(touch.clientX, touch.clientY);
+                };
+                
+                const end = (e) => {
+                    e.preventDefault();
+                    this.joystick.active = false;
+                    this.joystick.x = 0;
+                    this.joystick.y = 0;
+                    kn.style.transform = `translate(-50%, -50%)`;
+                };
+                
+                j.addEventListener('touchstart', start);
+                j.addEventListener('touchmove', move);
+                j.addEventListener('touchend', end);
+            }
+            
+            updateJoystick(clientX, clientY) {
+                const kn = document.getElementById('joystickKnob');
+                const maxDist = 45;
+                let dx = clientX - this.joystick.originX;
+                let dy = clientY - this.joystick.originY;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (dist > maxDist) {
+                    dx = (dx / dist) * maxDist;
+                    dy = (dy / dist) * maxDist;
+                }
+                
+                kn.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+                this.joystick.x = (dx / maxDist);
+                this.joystick.y = (dy / maxDist);
+            }
+            
+            start() {
+                document.getElementById('menu').classList.add('hidden');
+                document.getElementById('gameOver').style.display = 'none';
+                this.audio.ctx.resume();
+                this.audio.startMusic();
+                
+                this.player = new Player(this.canvas);
+                this.particles = [];
+                this.enemies = [];
+                this.score = 0;
+                this.level = 1;
+                this.running = true;
+                
+                this.spawnParticles();
+                this.spawnEnemies();
+                this.updateUI();
+            }
+            
+            spawnParticles() {
+                const types = ['qubit', 'neuron', 'byte'];
+                for (let i = 0; i < 30; i++) {
+                    this.particles.push(new Particle(
+                        Math.random() * this.canvas.width,
+                        Math.random() * this.canvas.height,
+                        types[Math.floor(Math.random() * types.length)]
+                    ));
+                }
+            }
+            
+            spawnEnemies() {
+                const count = 3 + this.level;
+                for (let i = 0; i < count; i++) {
+                    this.enemies.push(new Enemy(this.canvas));
+                }
+            }
+            
+            loop(timestamp) {
+                const dt = timestamp - this.lastTime;
+                this.lastTime = timestamp;
+                
+                if (this.running) {
+                    this.update();
+                    this.draw();
+                }
+                
+                requestAnimationFrame(t => this.loop(t));
+            }
+            
+            update() {
+                this.player.update(this.input, this.joystick);
+                
+                // Aktualizacja cząsteczek i kolizje
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    p.update();
+                    
+                    // Kolizja z graczem
+                    const dx = this.player.x - p.x;
+                    const dy = this.player.y - p.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (dist < this.player.size + p.size) {
+                        this.particles.splice(i, 1);
+                        this.score += (p.type === 'qubit' ? 10 : p.type === 'neuron' ? 20 : 5);
+                        this.player.size = Math.min(50, 20 + this.score / 100);
+                        this.audio.playCollect();
+                        
+                        // Nowa cząsteczka
+                        const types = ['qubit', 'neuron', 'byte'];
+                        this.particles.push(new Particle(
+                            Math.random() * this.canvas.width,
+                            Math.random() * this.canvas.height,
+                            types[Math.floor(Math.random() * types.length)]
+                        ));
+                        
+                        // Level up
+                        if (this.score > this.level * 200) {
+                            this.level++;
+                            this.audio.playLevelUp();
+                            this.spawnEnemies();
+                        }
+                        
+                        this.updateUI();
+                    }
+                    
+                    if (p.life <= 0) {
+                        this.particles.splice(i, 1);
+                    }
+                }
+                
+                // Uzupełnianie cząsteczek
+                if (this.particles.length < 20) this.spawnParticles();
+                
+                // Aktualizacja wrogów
+                for (let enemy of this.enemies) {
+                    enemy.update(this.player);
+                    
+                    // Kolizja z graczem
+                    const dx = this.player.x - enemy.x;
+                    const dy = this.player.y - enemy.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (dist < this.player.size + enemy.size) {
+                        this.gameOver();
+                    }
+                }
+            }
+            
+            draw() {
+                // Czyszczenie z efektem trail
+                this.ctx.fillStyle = 'rgba(10, 10, 15, 0.3)';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                // Siatka tła
+                this.drawGrid();
+                
+                // Cząsteczki
+                for (let p of this.particles) p.draw(this.ctx);
+                
+                // Wrogowie
+                for (let e of this.enemies) e.draw(this.ctx);
+                
+                // Gracz
+                if (this.player) this.player.draw(this.ctx);
+            }
+            
+            drawGrid() {
+                this.ctx.strokeStyle = 'rgba(0, 245, 255, 0.1)';
+                this.ctx.lineWidth = 1;
+                const gridSize = 50;
+                const offset = (Date.now() / 50) % gridSize;
+                
+                for (let x = offset; x < this.canvas.width; x += gridSize) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(x, 0);
+                    this.ctx.lineTo(x, this.canvas.height);
+                    this.ctx.stroke();
+                }
+                for (let y = offset; y < this.canvas.height; y += gridSize) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, y);
+                    this.ctx.lineTo(this.canvas.width, y);
+                    this.ctx.stroke();
+                }
+            }
+            
+            updateUI() {
+                document.getElementById('score').textContent = `Qubity: ${this.score}`;
+                document.getElementById('level').textContent = `Poziom: ${this.level}`;
+            }
+            
+            gameOver() {
+                this.running = false;
+                this.audio.playEnemyHit();
+                this.audio.stopMusic();
+                document.getElementById('finalScore').textContent = `Final Score: ${this.score} | Level: ${this.level}`;
+                document.getElementById('gameOver').style.display = 'block';
+            }
+            
+            restart() {
+                this.start();
+            }
+        }
+
+        const game = new Game();
+    </script>
+</body>
+</html>
